@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Conjuntos: Batalha Matemática</title>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+:root{--bg:#101323;--panel:#1b2038;--panel2:#252c49;--text:#f5f7ff;--muted:#aab2d0;--a:#7c5cff;--b:#19c6a7;--warn:#ffbd59;--danger:#ff6685}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#252c52 0,#101323 55%);color:var(--text);font-family:system-ui,Segoe UI,Arial,sans-serif;min-height:100vh}
+main{width:min(960px,94%);margin:28px auto 60px}.brand{text-align:center;margin-bottom:22px}.brand h1{font-size:clamp(1.8rem,5vw,3rem);margin:0}.brand p{color:var(--muted);margin:6px 0}
+.panel{background:rgba(27,32,56,.96);border:1px solid #343c60;border-radius:20px;padding:22px;box-shadow:0 14px 40px #0004;margin:14px 0}
+h2{margin:0 0 14px}h3{margin:0 0 8px}.muted{color:var(--muted)}.hidden{display:none!important}
+button,input,select{font:inherit;border-radius:12px;border:1px solid #465078;padding:12px 14px}
+input,select{background:#11172b;color:var(--text);width:100%;margin:6px 0 12px}
+button{background:var(--a);color:white;border:0;font-weight:750;cursor:pointer;transition:.15s}button:hover{filter:brightness(1.12);transform:translateY(-1px)}button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.secondary{background:#37415f}.green{background:#119c82}.orange{background:#b87919}.red{background:#b83e60}
+.actions{display:flex;gap:10px;flex-wrap:wrap}.actions button{flex:1;min-width:150px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.bigcode{font-size:clamp(1.5rem,6vw,2.5rem);font-weight:900;letter-spacing:3px;color:#a995ff;background:#11172b;border-radius:14px;padding:12px;text-align:center;word-break:break-word}
+.statrow{display:flex;gap:10px;flex-wrap:wrap}.stat{background:#11172b;border-radius:12px;padding:10px 14px;flex:1;min-width:120px}.stat b{display:block;font-size:1.45rem}
+.question{font-size:clamp(1.3rem,4vw,2rem);font-weight:800;line-height:1.35;margin:18px 0}
+.options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.option{background:#303958;text-align:left;min-height:76px;font-size:1.05rem;border:2px solid transparent}.option.selected{border-color:#a995ff;background:#453b75}.option.correct{border-color:var(--b)}.option.wrong{border-color:var(--danger)}
+.teamlist{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}.team{background:#11172b;padding:12px;border-radius:12px}
+.notice{padding:12px;border-radius:12px;background:#2a3150;color:#dce2ff;margin:10px 0}.success{background:#123e3b}.error{background:#512638}
+ol{padding-left:22px}li{margin:7px 0}.footer{text-align:center;color:var(--muted);font-size:.85rem;margin-top:22px}
+@media(max-width:560px){main{margin-top:16px}.panel{padding:16px}.options{grid-template-columns:1fr}.actions button{min-width:100%}}
+</style>
+</head>
+<body>
+<main>
+  <header class="brand"><h1>⚡ Conjuntos: Batalha Matemática</h1><p>Uma disputa de raciocínio, velocidade e trabalho em equipe.</p></header>
+
+  <section id="home" class="panel">
+    <h2>Como você quer jogar?</h2>
+    <div class="grid">
+      <div class="panel">
+        <h3>🖥️ Criar partida</h3>
+        <p class="muted">Use esta opção no computador que será o host.</p>
+        <label>Nome do host</label><input id="hostName" maxlength="20" placeholder="Ex.: Professor / Apresentador">
+        <button id="createBtn" class="green">Criar sala</button>
+      </div>
+      <div class="panel">
+        <h3>📱 Entrar na partida</h3>
+        <p class="muted">Use no celular para entrar em uma sala já criada.</p>
+        <label>Código da sala</label><input id="roomInput" maxlength="30" placeholder="Código mostrado pelo host">
+        <label>Seu nome</label><input id="playerName" maxlength="20" placeholder="Digite seu nome">
+        <label>Equipe</label><select id="teamSelect"><option value="Equipe A">Equipe A</option><option value="Equipe B">Equipe B</option><option value="Equipe C">Equipe C</option><option value="Equipe D">Equipe D</option></select>
+        <button id="joinBtn">Entrar na sala</button>
+      </div>
+    </div>
+    <div id="homeMsg" class="notice hidden"></div>
+  </section>
+
+  <section id="hostRoom" class="panel hidden">
+    <h2>🖥️ Painel do host</h2>
+    <p class="muted">Compartilhe o endereço deste site e o código abaixo com a turma.</p>
+    <div class="bigcode" id="roomCode">Conectando...</div>
+    <div class="actions"><button class="secondary" id="copyCodeBtn">Copiar código</button><button class="secondary" id="copyLinkBtn">Copiar endereço do jogo</button></div>
+    <div class="statrow" style="margin-top:14px">
+      <div class="stat"><span class="muted">Participantes</span><b id="playerCount">0</b></div>
+      <div class="stat"><span class="muted">Pergunta</span><b id="hostQuestionNo">0/15</b></div>
+      <div class="stat"><span class="muted">Respostas</span><b id="answerCount">0</b></div>
+    </div>
+    <h3 style="margin-top:20px">Participantes conectados</h3><div id="hostPlayers" class="teamlist"><p class="muted">Aguardando jogadores...</p></div>
+    <div class="actions" style="margin-top:18px"><button id="startBtn" class="green">Iniciar partida</button><button id="nextBtn" class="orange" disabled>Próxima pergunta</button><button id="endBtn" class="red" disabled>Encerrar</button></div>
+    <div id="hostQuestion" class="notice">A partida ainda não começou.</div>
+    <h3>🏆 Placar</h3><div id="hostScores" class="teamlist"></div>
+  </section>
+
+  <section id="playerRoom" class="panel hidden">
+    <h2>📱 Sua partida</h2>
+    <div class="statrow"><div class="stat"><span class="muted">Jogador</span><b id="myName">-</b></div><div class="stat"><span class="muted">Equipe</span><b id="myTeam">-</b></div><div class="stat"><span class="muted">Pontuação</span><b id="myScore">0</b></div></div>
+    <div id="playerStatus" class="notice">Conectado! Aguarde o host iniciar a partida.</div>
+    <div id="playerQuestionArea" class="hidden">
+      <div class="muted" id="playerProgress"></div><div class="notice">Veja a pergunta na tela principal e escolha a alternativa correta:</div><div class="options" id="playerOptions"></div>
+      <div id="answerFeedback" class="notice hidden"></div>
+    </div>
+  </section>
+
+  <section id="results" class="panel hidden">
+    <h2>🏆 Fim de jogo!</h2><p>Confira o resultado da batalha matemática:</p><div id="finalScores" class="teamlist"></div>
+    <button onclick="location.reload()" style="margin-top:16px">Voltar ao início</button>
+  </section>
+  <p class="footer">Quiz de conjuntos • União, interseção, diferença, pertinência e subconjuntos</p>
+</main>
+<script>
+const QUESTIONS = [
+ {q:"A = {1, 2, 3, 4} e B = {1, 3, 5, 6}. Quanto é A ∪ B?",o:["{1, 3}","{1, 2, 3, 4, 5, 6}","{2, 4, 5, 6}","{1, 2, 3, 4}"],a:1,why:"A união reúne todos os elementos de A e B, sem repetir."},
+ {q:"A = {2, 4, 6, 8} e B = {1, 2, 3, 4}. Quanto é A ∩ B?",o:["{2, 4}","{1, 3, 6, 8}","{1, 2, 3, 4, 6, 8}","{6, 8}"],a:0,why:"A interseção contém apenas os elementos que aparecem nos dois conjuntos."},
+ {q:"A = {a, b, c, d} e B = {c, d, e}. Quanto é A − B?",o:["{c, d}","{a, b}","{a, b, e}","{a, b, c, d, e}"],a:1,why:"A − B mantém os elementos de A que não estão em B."},
+ {q:"Se A = {5, 10, 15}, qual afirmação é verdadeira?",o:["20 ∈ A","10 ∉ A","5 ∈ A","15 ∉ A"],a:2,why:"O número 5 pertence ao conjunto A."},
+ {q:"Se B = {vermelho, azul, verde}, qual elemento NÃO pertence a B?",o:["Azul","Verde","Amarelo","Vermelho"],a:2,why:"Amarelo não aparece na lista de elementos de B."},
+ {q:"A = {1, 2} e B = {1, 2, 3, 4}. Qual relação é correta?",o:["A é subconjunto de B","B é subconjunto de A","A e B são vazios","A e B não têm elementos em comum"],a:0,why:"Todos os elementos de A também pertencem a B."},
+ {q:"Qual conjunto representa os números naturais menores que 4, considerando 0?",o:["{1, 2, 3, 4}","{0, 1, 2, 3}","{0, 2, 4}","{1, 3, 5}"],a:1,why:"Os naturais menores que 4 são 0, 1, 2 e 3."},
+ {q:"A = {2, 4, 6} e B = {1, 3, 5}. Quanto é A ∩ B?",o:["{1, 2, 3, 4, 5, 6}","{2, 4, 6}","{1, 3, 5}","∅"],a:3,why:"Não há elementos em comum, então a interseção é o conjunto vazio."},
+ {q:"O símbolo ∉ significa:",o:["Pertence","Não pertence","Está contido","União"],a:1,why:"∉ indica que um elemento não pertence a determinado conjunto."},
+ {q:"A = {1, 2, 3} e B = {3, 4, 5}. Quanto é A ∪ B?",o:["{3}","{1, 2, 4, 5}","{1, 2, 3, 4, 5}","{1, 2, 3}"],a:2,why:"A união reúne todos os elementos dos dois conjuntos, sem repetir o 3."},
+ {q:"Qual é o conjunto vazio?",o:["{0}","{∅, 0}","{}","{1}"],a:2,why:"O conjunto vazio não possui elementos. A notação {} representa esse conjunto."},
+ {q:"Se A = {x | x é um número par positivo menor que 8}, então A é:",o:["{1, 3, 5, 7}","{2, 4, 6}","{0, 2, 4, 6, 8}","{2, 4, 6, 8}"],a:1,why:"Os números pares positivos menores que 8 são 2, 4 e 6."},
+ {q:"A = {maçã, banana, uva}. Qual conjunto é formado por elementos de A?",o:["{maçã, uva}","{maçã, pera}","{banana, manga}","{laranja}"],a:0,why:"Maçã e uva pertencem a A, então esse conjunto é formado por elementos de A."},
+ {q:"A = {1, 2, 3, 4} e B = {2, 4}. Quanto é B − A?",o:["{2, 4}","{1, 3}","∅","{1, 2, 3, 4}"],a:2,why:"Todos os elementos de B já estão em A. Não sobra nenhum elemento."},
+ {q:"Se A = {a, e, i, o, u}, quantos elementos A possui?",o:["4","5","6","0"],a:1,why:"O conjunto possui cinco elementos distintos."}
+];
+let mode=null, peer=null, hostId=null, hostConn=null, connections={}, players={}, scores={}, current=-1, answered={}, gameState="lobby", myId=null, myPlayer=null;
+const $=id=>document.getElementById(id);
+function show(id){$(id).classList.remove("hidden")}function hide(id){$(id).classList.add("hidden")}
+function msg(id,text,kind=""){const el=$(id);el.textContent=text;el.className="notice "+kind}
+function send(conn,data){try{if(conn&&conn.open)conn.send(data)}catch(e){}}
+function broadcast(data){Object.values(connections).forEach(c=>send(c,data))}
+function renderScores(target){const el=$(target);el.innerHTML="";Object.entries(scores).sort((a,b)=>b[1]-a[1]).forEach(([team,score])=>{const d=document.createElement("div");d.className="team";d.innerHTML=`<b>${team}</b><div style="font-size:1.5rem">${score} pts</div>`;el.appendChild(d)});if(!el.children.length)el.innerHTML='<p class="muted">O placar aparecerá aqui.</p>'}
+function renderPlayers(){const el=$("hostPlayers");el.innerHTML="";Object.values(players).forEach(p=>{const d=document.createElement("div");d.className="team";d.innerHTML=`<b>${escapeHtml(p.name)}</b><div class="muted">${escapeHtml(p.team)}</div>`;el.appendChild(d)});if(!el.children.length)el.innerHTML='<p class="muted">Aguardando jogadores...</p>';$("playerCount").textContent=Object.keys(players).length}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function statePacket(){return {type:"state",state:gameState,current,question:current>=0?{q:QUESTIONS[current].q,o:QUESTIONS[current].o}:null,players,scores,answered:Object.keys(answered).length,total:Object.keys(players).length}}
+function syncAll(){broadcast(statePacket());$("answerCount").textContent=Object.keys(answered).length;$("hostQuestionNo").textContent=`${Math.max(0,current+1)}/${QUESTIONS.length}`;renderScores("hostScores");renderPlayers()}
+function hostCreate(){
+ mode="host";$("createBtn").disabled=true;msg("homeMsg","Criando sua sala...");show("homeMsg");
+ peer=new Peer();
+ peer.on("open",id=>{hostId=id;$("roomCode").textContent=id;hide("home");show("hostRoom");$("startBtn").disabled=false;msg("hostQuestion","Sala criada! Compartilhe o código com os participantes.")});
+ peer.on("connection",conn=>{connections[conn.peer]=conn;conn.on("data",data=>handleHostData(conn,data));conn.on("close",()=>{delete connections[conn.peer];delete players[conn.peer];delete answered[conn.peer];syncAll()});conn.on("error",()=>{})});
+ peer.on("error",e=>{msg("homeMsg","Não foi possível criar a sala. Verifique sua conexão e tente novamente.","error");$("createBtn").disabled=false});
+}
+function handleHostData(conn,data){
+ if(data.type==="join"){
+   players[conn.peer]={name:String(data.name||"Jogador").slice(0,20),team:String(data.team||"Equipe A").slice(0,20)};
+   if(!(players[conn.peer].team in scores))scores[players[conn.peer].team]=0;
+   send(conn,{type:"joined",id:conn.peer,name:players[conn.peer].name,team:players[conn.peer].team});
+   send(conn,statePacket());syncAll();
+ } else if(data.type==="answer"&&gameState==="playing"&&data.index===current&&!answered[conn.peer]){
+   answered[conn.peer]=true;const p=players[conn.peer];if(p&&data.choice===QUESTIONS[current].a){scores[p.team]=(scores[p.team]||0)+10;send(conn,{type:"feedback",ok:true,points:10,why:QUESTIONS[current].why})}else{send(conn,{type:"feedback",ok:false,points:0,why:QUESTIONS[current].why})}
+   syncAll();if(Object.keys(answered).length===Object.keys(players).length){msg("hostQuestion","Todos responderam! O host pode avançar para a próxima pergunta.","success")}
+ }
+}
+function startGame(){if(!Object.keys(players).length){msg("hostQuestion","Espere pelo menos um participante entrar na sala.","error");return}gameState="playing";current=0;answered={};$("startBtn").disabled=true;$("nextBtn").disabled=false;$("endBtn").disabled=false;hostShowQuestion();syncAll()}
+function hostShowQuestion(){const q=QUESTIONS[current];$("hostQuestion").innerHTML=`<b>Pergunta ${current+1} de ${QUESTIONS.length}</b><div class="question">${q.q}</div><span class="muted">Respostas recebidas: ${Object.keys(answered).length}/${Object.keys(players).length}</span>`;broadcast({type:"question",index:current,q:q.q,o:q.o});}
+function nextQuestion(){if(current>=QUESTIONS.length-1){endGame();return}current++;answered={};hostShowQuestion();syncAll()}
+function endGame(){gameState="ended";broadcast({type:"ended",scores});hide("hostRoom");show("results");renderScores("finalScores")}
+$("createBtn").onclick=hostCreate;
+$("startBtn").onclick=startGame;$("nextBtn").onclick=nextQuestion;$("endBtn").onclick=endGame;
+$("copyCodeBtn").onclick=()=>navigator.clipboard?.writeText(hostId).then(()=>msg("hostQuestion","Código copiado!")).catch(()=>msg("hostQuestion","Copie o código selecionando-o."));
+$("copyLinkBtn").onclick=()=>navigator.clipboard?.writeText(location.href).then(()=>msg("hostQuestion","Endereço copiado!")).catch(()=>msg("hostQuestion","Copie o endereço do navegador."));
+$("joinBtn").onclick=()=>{
+ const room=$("roomInput").value.trim(),name=$("playerName").value.trim(),team=$("teamSelect").value;
+ if(!room||!name){msg("homeMsg","Digite o código da sala e seu nome.","error");show("homeMsg");return}
+ $("joinBtn").disabled=true;msg("homeMsg","Conectando à sala...");show("homeMsg");
+ mode="player";myPlayer={name,team};peer=new Peer();
+ peer.on("open",id=>{myId=id;hostConn=peer.connect(room,{reliable:true});hostConn.on("open",()=>send(hostConn,{type:"join",name,team}));hostConn.on("data",handlePlayerData);hostConn.on("error",()=>{msg("homeMsg","Falha ao conectar. Confira o código e tente novamente.","error");$("joinBtn").disabled=false});hostConn.on("close",()=>msg("playerStatus","A conexão com o host foi encerrada.","error"))});
+ peer.on("error",e=>{msg("homeMsg","Não foi possível conectar. Confira o código e a internet.","error");$("joinBtn").disabled=false});
+};
+function handlePlayerData(data){
+ if(data.type==="joined"){hide("home");show("playerRoom");$("myName").textContent=myPlayer.name;$("myTeam").textContent=myPlayer.team}
+ if(data.type==="state"){if(data.scores&&myPlayer){$("myScore").textContent=data.scores[myPlayer.team]||0}if(data.state==="lobby")msg("playerStatus","Você entrou! Aguarde o host iniciar a partida.");if(data.state==="playing"&&data.current>=0){$("playerProgress").textContent=`Pergunta ${data.current+1} de ${QUESTIONS.length}`}}
+ if(data.type==="question"){renderPlayerQuestion(data)}
+ if(data.type==="feedback"){msg("answerFeedback",data.ok?`Resposta certa! +${data.points} pontos. ${data.why}`:`Não foi dessa vez. ${data.why}`,data.ok?"success":"error");show("answerFeedback");document.querySelectorAll("#playerOptions button").forEach(b=>b.disabled=true)}
+ if(data.type==="ended"){hide("playerQuestionArea");msg("playerStatus","Partida encerrada! Confira o resultado na tela do host.");}
+}
+function renderPlayerQuestion(data){
+ show("playerRoom");show("playerQuestionArea");hide("answerFeedback");$("playerProgress").textContent=`Pergunta ${data.index+1} de ${QUESTIONS.length}`;
+ const el=$("playerOptions");el.innerHTML="";data.o.forEach((option,i)=>{const b=document.createElement("button");b.className="option";b.textContent=String.fromCharCode(65+i)+") "+option;b.onclick=()=>{document.querySelectorAll("#playerOptions button").forEach(x=>x.disabled=true);b.classList.add("selected");send(hostConn,{type:"answer",index:data.index,choice:i});msg("answerFeedback","Resposta enviada! Aguarde o resultado.","success");show("answerFeedback")};el.appendChild(b)});
+ msg("playerStatus","Escolha sua resposta abaixo!");
+}
+</script>
+</body>
+</html>
